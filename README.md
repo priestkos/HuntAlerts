@@ -10,9 +10,11 @@
 > `https://puni.sh/api/repository/asuna` — support lives in the `asuna-plugins` channel of the Puni.sh Discord
 > (https://discord.gg/punishxiv).
 
-Fork of HuntAlerts 1.4.1.10 (upstream: https://projects.gamba.pro/Asuna/huntalerts), plus the changes listed under
+Fork of HuntAlerts (upstream: https://projects.gamba.pro/Asuna/huntalerts), forked at 1.4.1.10 and merged with
+upstream's `master` every day by a scheduled workflow, plus the changes listed under
 [Changes in this fork](#changes-in-this-fork). The only functional addition is **customisable relay messages**.
 Author of this build: PriestKos — the plugin and the idea are Asuna's, this is only a private carry-over of it.
+Licence: AGPL-3.0-or-later, as upstream; this fork's changes are released under the same licence.
 
 `/huntalerts` · Dalamud API 15 · .NET 10
 
@@ -21,8 +23,46 @@ Author of this build: PriestKos — the plugin and the idea are Asuna's, this is
 ## What it does
 
 Notifies you when hunt trains are starting soon and when S ranks are found, on NA/EU/OCE/JP worlds, from the same alert
-feed the upstream plugin uses. Alerts arrive as in-game chat lines, as a notification window, and optionally as an
-on-screen toast; trains and S ranks can be relayed into a chat channel with one button.
+feed the upstream plugin uses.
+
+- **Chat alerts** — a clickable line per alert that opens the notification window (so does the optional toast).
+- **Notification window** — details plus **Teleport** (Lifestream), **Flag on Map**, **Party Finder**, **Nav**, **Relay**.
+- **Recent Hunts** — the last 50 alerts, kept across restarts.
+- **Navigation arrow** — points at the hunt you last opened while you are in its zone, or at a `<flag>` posted in
+  Shout, Yell or Party.
+
+### What it is not meant to do
+
+- **It does not relay on its own.** A relay goes out only when you click **Relay** or pick a channel.
+- **It does not move you.** Teleports and world changes are handed to Lifestream, only on click.
+- **It does not report hunts.** The feed is receive-only.
+
+### Changes in this fork
+
+**Customisable relay messages** (the only functional change):
+
+- Two message templates, one for hunt trains and one for S ranks, under *Notifications* in the settings window.
+- Tokens are substituted literally, in one pass — anything else in the template is sent as written:
+
+  | Token | Replaced with |
+  |---|---|
+  | `{world}` | Hunt world, e.g. `Sargatanas` |
+  | `{zone}` | Starting zone, e.g. `Yak T'el` |
+  | `{coords}` | Plain coordinates `(23.10, 23.50)`, empty when the alert has none |
+  | `{loc}` | `<flag>` when *Relay location as a `<flag>` link* is on and the flag could be set, otherwise zone + coordinates |
+  | `{inst}` | ` i2` etc. for an instance above 1 — or, when you are in that zone, for any instance other than yours |
+  | `{type}` | `TRAIN` or `S Rank` |
+
+- Defaults reproduce the previous output exactly:
+  - Train: `{world} TRAIN: {loc}{inst}` → `Sargatanas TRAIN: Yak T'el (23.10, 23.50) i2`
+  - S Rank: `S Rank {world}: {loc}{inst}` → `S Rank Sargatanas: <flag>`
+- An empty template falls back to the default, and each field has a **Reset** button.
+- Hovering the **Relay** button on a notification previews the exact line that will be sent.
+- The 500-byte chat line cap and the `/echo` test mode are unchanged.
+
+Fork-side fixes: relay clicks throttled to one per 3 s (sends 1 s apart), train alerts kept when their aetheryte has
+no map marker, thread-safe admin broadcasts and connection log, out-of-range feed timestamps tolerated. The fork also adds
+the offline tests and the build/release/sync workflows.
 
 ## Screenshots
 
@@ -31,7 +71,7 @@ Screenshots are mock-ups illustrating the UI, not captures from the live game.
 | | |
 |---|---|
 | ![Recent hunts list](docs/screenshots/01-recent-hunts.png) | **Recent Hunts** (`/huntalerts`, Dalamud *Open Dalamud UI*): cached alert cards, **Clear**, title-bar settings/snooze. |
-| ![Notification window](docs/screenshots/02-notification-window.png) | **Notification window**: train/S rank details, **Teleport**, **Flag on Map**, **Party Finder**, **Nav**, **Relay** (+ channel picker), relay preview on hover. |
+| ![Notification window](docs/screenshots/02-notification-window.png) | **Notification window** for a train: the alert text, **Teleport**, **Flag on Map**, **Party Finder**, **Nav**, **Relay** (+ channel picker), relay preview on hover. |
 | ![Toast, nav arrow, chat](docs/screenshots/03-overlays-chat-toast-nav.png) | **Toast banner**, **navigation arrow** (distance label), and **chat alerts** (including S rank kill line when enabled). |
 | ![General settings](docs/screenshots/04-settings-general.png) | **Settings** (`/huntalerts settings`): **General**, chat/relay templates, snooze, sounds, toast & arrow options; **What's New** window. |
 | ![Filters & debug](docs/screenshots/05-settings-filters-debug-notice.png) | **Hunt Trains** / **Train Worlds**, **S Ranks** / **S Rank Worlds**, **Integrations**, **Connection**, **Debug** simulate, **Alerting Restored** notice. |
@@ -70,37 +110,16 @@ A short **mock-up walkthrough** (~15 s, H.264 1280×720) cross-fades through the
 
 [Download full walkthrough (MP4)](docs/videos/mockup-walkthrough.mp4)
 
-## Changes in this fork
-
-**Customisable relay messages** (the only functional change):
-
-- Two message templates, one for hunt trains and one for S ranks, under *Notifications* in the settings window.
-- Tokens are substituted literally — anything else in the template is sent as written:
-
-  | Token | Replaced with |
-  |---|---|
-  | `{world}` | Hunt world, e.g. `Sargatanas` |
-  | `{zone}` | Starting zone, e.g. `Yak T'el` |
-  | `{coords}` | Plain coordinates `(23.10, 23.50)`, empty when the feed has none |
-  | `{loc}` | `<flag>` when *Relay location as a `<flag>` link* is on and the flag could be set, otherwise zone + coordinates |
-  | `{inst}` | ` i2` for an instance above 1 (empty otherwise) |
-  | `{type}` | `TRAIN` or `S Rank` |
-
-- Defaults reproduce the previous output exactly:
-  - Train: `{world} TRAIN: {loc}{inst}` → `Sargatanas TRAIN: Yak T'el (23.10, 23.50) i2`
-  - S Rank: `S Rank {world}: {loc}{inst}` → `S Rank Sargatanas: <flag>`
-- An empty template falls back to the default, and each field has a **Reset** button.
-- Hovering the **Relay** button on a notification now previews the exact line that will be sent.
-- The 500-character chat line cap and the `/echo` test mode are unchanged.
-
-Other differences: version bumped to 1.4.1.11, README rewritten.
-
 ## How it works
 
-The plugin connects to the hunt alert socket upstream uses, filters alerts by your enabled groups, datacenters and worlds
-(and separately for trains and S ranks), and shows them through a notification window, chat lines and an optional toast.
-A navigation arrow points at a hunt while you are in its zone. Relaying sends a `/say`, `/party`, `/linkshell n`,
-`/cwls n`, … command through the game's chat box, holding `<flag>` when the flag link is enabled.
+The plugin listens on a Socket.IO connection to the alert server upstream uses. Snoozed alerts are dropped; the rest
+are filtered by expansion group and scope (enabled data centers and worlds, or current data center, current world or
+home world), separately for trains and S ranks. A world's data center comes from the game's world sheet. With
+*Suppress Duplicate Messages* on, a repeat train for the same group and world within 2 minutes is dropped.
+
+A passing alert is stored in the history, raised as an IPC event, then shown as a chat line, a toast (when on) and a
+sound; *Hide alerts while in a duty* keeps only the history entry. Relaying sends a `/s`, `/p`, `/l1`, `/cwl1`, … line
+through the game's chat, holding `<flag>` when the flag link is enabled.
 
 ## Commands
 
@@ -110,15 +129,23 @@ A navigation arrow points at a hunt while you are in its zone. Relaying sends a 
 | `/huntalerts settings` (or `s`) | Open the settings window |
 | `/huntalerts debug` (or `d`) | Open the settings window on its debug page |
 
+Dalamud's *Open* and *Settings* buttons for the plugin open the same two windows.
+
 ## Settings
 
-Per character: relay channels (linkshells and CWLS are also tracked per region), region lock, and player identity.
-Global: alert scope and world/datacenter/group filters for trains and S ranks, chat alert on/off with output channel and
-text colours, notification options (datacenter name, open map on arrival, Lifestream integration, ctrl-click teleport),
-toast position/duration/animation, sounds (built-in or custom file for trains and S ranks), snooze duration, echo test
-mode, `<flag>` link relaying, and the two relay message templates.
+Eight pages: Hunt Trains, Train Worlds, S Ranks, S Rank Worlds, General, Integrations, Connection, Debug.
 
-Config file: `%APPDATA%\XIVLauncher\pluginConfigs\HuntAlerts.json`.
+- **Hunt Trains / S Ranks** — expansion groups and scope (trains default to all configured worlds, S ranks to the
+  current data center); S ranks add an on/off switch and kill notifications.
+- **Train Worlds / S Rank Worlds** — data center and world ticks, used only with the *All configured* scope.
+- **General** — duplicates, flag map on arrival, data center name, hide in duty, mute in cutscenes; chat channel and
+  colours; relay channels per character (CWLS per region), region lock, echo test, `<flag>` relaying, the two templates;
+  snooze (5 min to 2 hours); game sound or custom MP3 per alert type; toast; navigation arrow and chat flag pickup.
+- **Integrations** — Lifestream and Ctrl-click chat links to teleport (needs Lifestream).
+- **Connection** — status, **Reconnect**, last 50 events. **Debug** — inject a simulated alert.
+
+Config file: `%APPDATA%\XIVLauncher\pluginConfigs\HuntAlerts.json`; the plugin's config folder holds
+`HuntAlerts.History.json` and any custom `trainsound.mp3` / `sranksound.mp3`.
 
 ## Build
 
@@ -130,24 +157,52 @@ git clone --recurse-submodules <this repo>
 dotnet build HuntAlerts/HuntAlerts.csproj -c Release
 ```
 
-Output: `HuntAlerts/bin/Release/HuntAlerts.dll` and the generated `HuntAlerts.json` manifest next to it.
+Output: `HuntAlerts/bin/Release/HuntAlerts.dll` with its dependencies and `HuntAlerts.json`, plus
+`HuntAlerts/bin/Release/HuntAlerts/latest.zip`.
 
-Releases are published automatically on each push to `main` that changes the plugin (not docs-only paths); the version is the next four-part number above the latest GitHub release.
+Releases are published automatically on each push to `main` that changes the plugin (not docs-only paths): the csproj
+version, or the next four-part number above the latest GitHub release when the csproj is not higher.
 
 ## Install (dev plugin)
 
-1. Copy `HuntAlerts.dll` **and** `HuntAlerts.json` into `%APPDATA%\XIVLauncher\devPlugins\HuntAlerts\`.
-2. `/xlsettings` → Experimental → Dev Plugin Locations: add that folder.
-3. `/xlplugins` → Dev Tools → enable **Hunt Alerts**.
+1. `dotnet build HuntAlerts/HuntAlerts.csproj -c Debug`.
+2. `/xlsettings` → Experimental → Dev Plugin Locations: add `HuntAlerts\bin\Debug\HuntAlerts.dll`.
+3. `/xlplugins` → Dev Tools → enable **HuntAlerts**.
+
+## Tests
+
+An offline console harness compiles the pure files (relay templates, message formatting and parsing, arrow waypoint)
+without Dalamud. CI runs it before every build and release.
+
+```
+dotnet run --project tests/HuntAlerts.Logic.Tests/HuntAlerts.Logic.Tests.csproj -c Release    # 940 checks
+```
+
+## Security
+
+The plugin connects to `wss://huntalerts.pro:24845`, the upstream alert server, and only listens: it sends no
+character or game data there. Settings, history and sounds stay local; relays go only to the channels you tick, on click.
 
 ## Limits
 
-- Not reviewed or supported upstream; behaviour is taken from the code and off-game tests of the template logic, not from
-  a live client run of this fork.
-- Templates are plain text: no markup, no conditional sections. Coordinates come from the alert feed, so a message can be
-  as short as `S Rank Sargatanas: <flag>`.
-- The relay line is truncated to 500 characters, template included.
+- Not reviewed or supported upstream; behaviour is taken from the code and off-game tests, not from a live client run
+  of this fork.
+- Templates are plain text: no markup, no conditional sections.
+- The relay line is cut to 500 UTF-8 bytes, channel command included; linkshell relays are skipped off your home world.
 
-## Licence
+## Layout
 
-AGPL-3.0-or-later, as upstream. Original plugin © Asuna; this fork's changes are released under the same licence.
+```
+HuntAlerts/HuntAlerts.cs     entry point, commands, windows
+HuntAlerts/HuntAlerts.json   manifest
+HuntAlerts/Changelog.cs      What's New entries
+HuntAlerts/Configuration/    settings and migration
+HuntAlerts/Messaging/        socket, filters, parsing, chat flag pickup
+HuntAlerts/Services/         history, snooze, IPC
+HuntAlerts/Helpers/          relay, world data, map, sounds, arrow
+HuntAlerts/Windows/          all windows
+tests/HuntAlerts.Logic.Tests/  offline harness
+ECommons/                    submodule
+.github/workflows/           build, release, upstream sync
+```
+

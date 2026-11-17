@@ -52,9 +52,9 @@ body {
 }
 .titlebar-btns { margin-left: auto; display: flex; gap: 4px; color: #aaa; font-size: 11px; }
 .imgui-body { padding: 10px 12px; flex: 1; overflow: hidden; }
-.accent { color: #f2b36d; }
+.accent { color: #6db3f2; }
 .subtle { color: #888; }
-.section-header { color: #f2b36d; font-weight: 600; margin: 8px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #444; }
+.section-header { color: #6db3f2; font-weight: 600; margin: 8px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #444; }
 .badge {
   display: inline-block;
   padding: 1px 6px;
@@ -64,10 +64,10 @@ body {
   border: 1px solid;
   vertical-align: middle;
 }
-.badge-train { background: #5c3a1e; border-color: #c08040; color: #ffc68a; }
-.badge-srank { background: #1e1e5c; border-color: #4040a0; color: #8a8aff; }
+.badge-train { background: #1e3a5c; border-color: #4080c0; color: #8ac6ff; }
+.badge-srank { background: #5c1e1e; border-color: #a04040; color: #ff8a8a; }
 .badge-kind { background: #2a2a2a; border-color: #4a4a4a; color: #b8b8b8; }
-.badge-world { background: #1e3a1a; border-color: #508040; color: #90d080; }
+.badge-world { background: #1a3a1e; border-color: #408050; color: #80d090; }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -79,13 +79,13 @@ body {
   color: #fff;
   cursor: default;
 }
-.btn-accent { background: #b5853d; }
-.btn-warn { background: #1070b5; }
-.btn-info { background: #601bd8; }
+.btn-accent { background: #3d85b5; }
+.btn-warn { background: #b57010; }
+.btn-info { background: #d81b60; }
 .btn-success { background: #3ca63c; }
-.btn-danger { background: #3d3db5; }
+.btn-danger { background: #b53d3d; }
 .checkbox-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-.checkbox-row input { accent-color: #b5853d; }
+.checkbox-row input { accent-color: #3d85b5; }
 .radio-row { margin: 3px 0; }
 .separator { border-top: 1px solid #444; margin: 8px 0; }
 .card {
@@ -96,18 +96,18 @@ body {
   border-radius: 6px;
   margin-bottom: 6px;
   padding: 9px 12px;
-  border-left: 4px solid #c08040;
+  border-left: 4px solid #4080c0;
 }
-.card-srank { border-left-color: #4040a0; }
+.card-srank { border-left-color: #a04040; }
 .card-row2 { margin-top: 6px; }
 .card-highlight {
-  outline: 2px solid #f2b36d;
+  outline: 2px solid #6db3f2;
   outline-offset: 2px;
-  background: rgba(242, 179, 109, 0.12) !important;
+  background: rgba(109, 179, 242, 0.12) !important;
 }
 .sidebar { width: 140px; border-right: 1px solid #444; padding: 4px 0; }
 .nav-item { padding: 4px 8px; font-size: 12px; color: #ccc; display: flex; align-items: center; gap: 6px; }
-.nav-item.selected { background: rgba(242,179,109,.15); color: #f2b36d; }
+.nav-item.selected { background: rgba(109, 179, 242,.15); color: #6db3f2; }
 .config-layout { display: flex; min-height: 480px; }
 .config-body { flex: 1; padding: 8px 12px; }
 .pill {
@@ -118,9 +118,9 @@ body {
   font-weight: 700;
   letter-spacing: .03em;
 }
-.pill-connected { background: #1e5c3a; border: 1.5px solid #40a080; color: #8affd5; }
+.pill-connected { background: #3a5c1e; border: 1.5px solid #80a040; color: #d5ff8a; }
 .field-row { margin: 4px 0; }
-.field-row .label { color: #f2b36d; display: inline-block; width: 80px; }
+.field-row .label { color: #6db3f2; display: inline-block; width: 80px; }
 .combo, .input {
   background: #1a1a1a;
   border: 1px solid #555;
@@ -139,9 +139,9 @@ table.world-grid td { padding: 2px 8px; font-size: 12px; }
   transform: translateX(-50%);
   padding: 6px 14px;
   border-radius: 9px;
-  background: linear-gradient(90deg, rgba(92,58,30,.95), rgba(20,18,14,.95));
+  background: linear-gradient(90deg, rgba(34,42,58,.94), rgba(18,12,14,.94));
   border: 1px solid rgba(255,255,255,.33);
-  border-left: 4px solid #c08040;
+  border-left: 4px solid #4080c0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -180,8 +180,8 @@ table.world-grid td { padding: 2px 8px; font-size: 12px; }
   text-shadow: 0 1px 2px #000;
 }
 .chat-line { margin: 2px 0; }
-.chat-train { color: #ffc68a; }
-.chat-srank { color: #8a8aff; }
+.chat-train { color: #8ac6ff; }
+.chat-srank { color: #ff8a8a; }
 .mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; width: 100%; height: 688px; }
 .mosaic .imgui-window { height: 100%; }
 .mosaic .imgui-body { font-size: 11px; }
