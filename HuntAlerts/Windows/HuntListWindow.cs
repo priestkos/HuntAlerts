@@ -253,7 +253,7 @@ public class HuntListWindow : Window
     {
         if (msg.PostedEpoch <= 0) return msg.Posted_Time ?? "";
         var posted = DateTimeOffset.FromUnixTimeSeconds(msg.PostedEpoch).ToLocalTime().DateTime;
-        return posted.ToString("hh:mm tt", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        return posted.ToString("t");
     }
 
     private static string FormatRelativeAge(HuntTrainMessage msg)

@@ -17,7 +17,7 @@ public static class HuntMessageFormatting
             
             var dateTime = DateTimeOffset.FromUnixTimeSeconds(unixTimestamp).LocalDateTime;
             PluginLog.Verbose($"Posted Time:  {unixTimestamp}");
-            string convertedTime = dateTime.ToString("hh:mm tt", CultureInfo.GetCultureInfo("en-US"));
+            string convertedTime = dateTime.ToString("t");
             PluginLog.Verbose($"converted time: {convertedTime}");
             return convertedTime;
 
@@ -49,7 +49,7 @@ public static class HuntMessageFormatting
         DateTime dateTime = DateTimeOffset.FromUnixTimeSeconds(epochTime).ToLocalTime().DateTime;
 
         PluginLog.Verbose($"Posted Time:  {epochTime}");
-        string convertedTime = dateTime.ToString("hh:mm tt", CultureInfo.GetCultureInfo("en-US"));
+        string convertedTime = dateTime.ToString("t");
         PluginLog.Verbose($"converted time: {convertedTime}");
         return convertedTime;
     }

@@ -277,6 +277,16 @@ public sealed class HuntSocketConnection : IDisposable
                     return;
                 }
                 break;
+            case ScopeMode.CurrentRegionOnly:
+            {
+                var playerRegion = HuntAlertFilter.RegionOf(playerCtx.CurrentWorldName);
+                if (playerRegion == WorldData.RegionId.Unknown || playerRegion != HuntAlertFilter.RegionOf(hm.World))
+                {
+                    PluginLog.Verbose("Train not in player's current region.");
+                    return;
+                }
+                break;
+            }
             case ScopeMode.CurrentWorldOnly:
                 if (playerCtx.CurrentWorldName != hm.World)
                 {
@@ -439,6 +449,16 @@ public sealed class HuntSocketConnection : IDisposable
                     return;
                 }
                 break;
+            case ScopeMode.CurrentRegionOnly:
+            {
+                var playerRegion = HuntAlertFilter.RegionOf(playerCtx.CurrentWorldName);
+                if (playerRegion == WorldData.RegionId.Unknown || playerRegion != HuntAlertFilter.RegionOf(hm.World))
+                {
+                    PluginLog.Verbose("S Rank not in player's current region.");
+                    return;
+                }
+                break;
+            }
             case ScopeMode.CurrentWorldOnly:
                 if (playerCtx.CurrentWorldName != hm.World)
                 {
