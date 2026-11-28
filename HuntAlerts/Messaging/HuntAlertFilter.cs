@@ -56,4 +56,7 @@ internal static class HuntAlertFilter
 
     public static string? DatacenterOf(string worldName) =>
         WorldData.TryGetWorld(worldName, out var info) ? info.Datacenter : null;
+
+    public static WorldData.RegionId RegionOf(string worldName) =>
+        WorldData.TryGetWorld(worldName, out var info) ? info.Region : WorldData.RegionId.Unknown;
 }

@@ -15,6 +15,7 @@ namespace HuntAlerts
         CurrentDatacenterOnly,
         CurrentWorldOnly,
         HomeWorldOnly,
+        CurrentRegionOnly,
     }
 
     public enum ToastAnimation

@@ -471,7 +471,7 @@ public class ConfigWindow : Window, IDisposable
             Service.ToastWindow.Show(new HuntTrainMessage(
                 "", "new_hunt", "Dawntrail", "Hyperion",
                 "Hyperion", "", "",
-                DateTime.Now.ToString("hh:mm tt", System.Globalization.CultureInfo.GetCultureInfo("en-US")),
+                DateTime.Now.ToString("t"),
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds(), "", 0, "", 1,
                 false, false));
         ImGui.SameLine();
@@ -581,6 +581,7 @@ public class ConfigWindow : Window, IDisposable
         Components.SectionHeader("S Rank Scope");
 
         DrawSRankScopeRadio(ScopeMode.AllConfigured,         "All configured datacenters/worlds (use the S Rank Worlds tab)");
+        DrawSRankScopeRadio(ScopeMode.CurrentRegionOnly,     "Current region only");
         DrawSRankScopeRadio(ScopeMode.CurrentDatacenterOnly, "Current datacenter only");
         DrawSRankScopeRadio(ScopeMode.CurrentWorldOnly,      "Current world only");
         DrawSRankScopeRadio(ScopeMode.HomeWorldOnly,         "Home world only");
@@ -607,6 +608,7 @@ public class ConfigWindow : Window, IDisposable
         Components.SectionHeader("Hunt Train Scope");
 
         DrawScopeRadio(ScopeMode.AllConfigured,         "All configured datacenters/worlds");
+        DrawScopeRadio(ScopeMode.CurrentRegionOnly,     "Current region only");
         DrawScopeRadio(ScopeMode.CurrentDatacenterOnly, "Current datacenter only");
         DrawScopeRadio(ScopeMode.CurrentWorldOnly,      "Current world only");
         DrawScopeRadio(ScopeMode.HomeWorldOnly,         "Home world only");
