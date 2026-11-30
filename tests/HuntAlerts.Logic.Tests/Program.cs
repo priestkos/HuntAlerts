@@ -82,7 +82,29 @@ var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 Check(HuntMessageFormatting.ReplaceTimestampsWithRelativeTime($"a <t:{now - 120}:R> b") == "a 2 minutes ago b", "normal relative");
 Check(Run(() => HuntMessageFormatting.ConvertTime(long.MaxValue)) == long.MaxValue.ToString(), "ConvertTime max out of range");
 Check(Run(() => HuntMessageFormatting.ConvertTime(long.MinValue)) == long.MinValue.ToString(), "ConvertTime min out of range");
-Check(HuntMessageFormatting.ConvertTime(0) == DateTimeOffset.FromUnixTimeSeconds(0).LocalDateTime.ToString("hh:mm tt", System.Globalization.CultureInfo.GetCultureInfo("en-US")), "ConvertTime 0");
+// Times follow the user's regional short-time setting ("t"), not a fixed en-US "hh:mm tt" (upstream f25cca6).
+var epoch0Local = DateTimeOffset.FromUnixTimeSeconds(0).LocalDateTime;
+Check(HuntMessageFormatting.ConvertTime(0) == epoch0Local.ToString("t"), "ConvertTime 0");
+var savedCulture = System.Globalization.CultureInfo.CurrentCulture;
+try
+{
+    var shortTimes = new HashSet<string>();
+    foreach (var name in new[] { "en-US", "en-GB", "de-DE", "ja-JP" })
+    {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(name);
+        System.Globalization.CultureInfo.CurrentCulture = culture;
+        var expected = epoch0Local.ToString("t", culture);
+        shortTimes.Add(expected);
+        Check(HuntMessageFormatting.ConvertTime(0) == expected, $"ConvertTime follows {name}");
+        Check(HuntMessageFormatting.ReplaceTimestampsWithLocalTime("a <t:0:t> b") == $"a {expected} b", $"local timestamp follows {name}");
+    }
+    // Guards against a vacuous pass: 12-hour en-US must differ from 24-hour en-GB.
+    Check(shortTimes.Count > 1, "short time differs across cultures");
+}
+finally
+{
+    System.Globalization.CultureInfo.CurrentCulture = savedCulture;
+}
 
 // 5. Coordinates from server text: separators, decimals, padding, no match.
 foreach (var (text, x, y) in new (string, float, float)[]
