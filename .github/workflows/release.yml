@@ -15,6 +15,11 @@ on:
       - '*.mp4'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+    inputs:
+      auto_release:
+        description: 'Publish the automatic main release, as a push to main would (Sync upstream uses this: its own push cannot trigger workflows)'
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -26,6 +31,9 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      # 'true' for a push to main, or a dispatch on main that asks for the automatic release.
+      AUTO_RELEASE: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.auto_release)) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,7 +44,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Prepare automatic release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: env.AUTO_RELEASE == 'true'
         id: auto
         shell: pwsh
         env:
@@ -159,7 +167,7 @@ jobs:
         shell: pwsh
         run: |
           $buildArgs = @('build', 'HuntAlerts/HuntAlerts.csproj', '-c', 'Release')
-          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main') {
+          if ($env:AUTO_RELEASE -eq 'true') {
             $version = '${{ steps.auto.outputs.version }}'
             if ([string]::IsNullOrWhiteSpace($version)) {
               throw 'Automatic release version was not computed.'
@@ -235,7 +243,7 @@ jobs:
             exit 0
           }
 
-          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main') {
+          if ($env:AUTO_RELEASE -eq 'true') {
             $expectedVersion = '${{ steps.auto.outputs.version }}'
             if ($assemblyVersion -ne $expectedVersion) {
               throw "AssemblyVersion '$assemblyVersion' does not match computed release version '$expectedVersion'"

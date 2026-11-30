@@ -162,6 +162,8 @@ Output: `HuntAlerts/bin/Release/HuntAlerts.dll` with its dependencies and `HuntA
 
 Releases are published automatically on each push to `main` that changes the plugin (not docs-only paths): the csproj
 version, or the next four-part number above the latest GitHub release when the csproj is not higher.
+The daily upstream sync pushes with the workflow token, which cannot trigger workflows, so after merging it starts
+Build itself and, when plugin files changed, Release (dispatched with `auto_release`, the same path as a push).
 
 ## Install (dev plugin)
 
@@ -175,7 +177,7 @@ An offline console harness compiles the pure files (relay templates, message for
 without Dalamud. CI runs it before every build and release.
 
 ```
-dotnet run --project tests/HuntAlerts.Logic.Tests/HuntAlerts.Logic.Tests.csproj -c Release    # 940 checks
+dotnet run --project tests/HuntAlerts.Logic.Tests/HuntAlerts.Logic.Tests.csproj -c Release    # 949 checks
 ```
 
 ## Security
