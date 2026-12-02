@@ -838,7 +838,7 @@ public class ConfigWindow : Window, IDisposable
             for (var i = log.Count - 1; i >= 0; i--)
             {
                 var entry = log[i];
-                var localTime = entry.TimestampUtc.ToLocalTime().ToString("HH:mm:ss");
+                var localTime = entry.TimestampUtc.ToLocalTime().ToString("T"); // Windows long-time format, like the posted times
                 var levelColor = entry.Level switch
                 {
                     "OK"    => 0xFF90D080u,

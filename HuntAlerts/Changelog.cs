@@ -2,12 +2,26 @@ namespace HuntAlerts
 {
     public static class Changelog
     {
-        public const int Revision = 2;
+        public const int Revision = 3;
 
         public sealed record Entry(string Version, string[] Features, string[] BugFixes);
 
         public static readonly Entry[] Entries =
         {
+            new("1.4.1.12",
+                Features: new[]
+                {
+                    "\"Current region only\" scope for S Rank and Hunt Train alerts",
+                    "Posted times follow your Windows time format (12 or 24 hour)",
+                },
+                BugFixes: new[]
+                {
+                    "Hunt zones and aetherytes are now recognised in Japanese, German and French as well as English",
+                    "The notification window no longer errors after a datacenter transfer",
+                    "Your current datacenter is read from the plugin's own world list, so datacenter scopes stay right after the game's world data changes",
+                    "The world shows in toast notifications again when no datacenter is known",
+                    "No Flag on Map button or map link for a hunt whose zone is unknown",
+                }),
             new("1.4.1.8",
                 Features: new[]
                 {
