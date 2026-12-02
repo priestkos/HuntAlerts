@@ -27,7 +27,8 @@ feed the upstream plugin uses.
 
 - **Chat alerts** — a clickable line per alert that opens the notification window (so does the optional toast).
 - **Notification window** — details plus **Teleport** (Lifestream), **Flag on Map**, **Party Finder**, **Nav**, **Relay**.
-- **Recent Hunts** — the last 50 alerts, kept across restarts.
+- **Recent Hunts** — the last 50 alerts, kept across restarts. Clock times (history, notification, toast, kill line)
+  use the Windows short-time format, so 12- or 24-hour follows your regional setting.
 - **Navigation arrow** — points at the hunt you last opened while you are in its zone, or at a `<flag>` posted in
   Shout, Yell or Party.
 
@@ -74,7 +75,7 @@ Screenshots are mock-ups illustrating the UI, not captures from the live game.
 | ![Notification window](docs/screenshots/02-notification-window.png) | **Notification window** for a train: the alert text, **Teleport**, **Flag on Map**, **Party Finder**, **Nav**, **Relay** (+ channel picker), relay preview on hover. |
 | ![Toast, nav arrow, chat](docs/screenshots/03-overlays-chat-toast-nav.png) | **Toast banner**, **navigation arrow** (distance label), and **chat alerts** (including S rank kill line when enabled). |
 | ![General settings](docs/screenshots/04-settings-general.png) | **Settings** (`/huntalerts settings`): **General**, chat/relay templates, snooze, sounds, toast & arrow options; **What's New** window. |
-| ![Filters & debug](docs/screenshots/05-settings-filters-debug-notice.png) | **Hunt Trains** / **Train Worlds**, **S Ranks** / **S Rank Worlds**, **Integrations**, **Connection**, **Debug** simulate, **Alerting Restored** notice. |
+| ![Filters & debug](docs/screenshots/05-settings-filters-debug-notice.png) | **Hunt Trains** / **Train Worlds**, **S Ranks** / **S Rank Worlds** (scope lists include *Current region only*), **Integrations**, **Connection**, **Debug** simulate, **Alerting Restored** notice. |
 
 ### Feature coverage (UI)
 
@@ -91,7 +92,7 @@ Screenshots are mock-ups illustrating the UI, not captures from the live game.
 | Chat alerts & text colours | 03, 04 |
 | Toast banner (duration, animation, position) | 03, 04 |
 | Navigation arrow & chat flag pickup (Shout/Yell/Party) | 03, 04 |
-| Hunt train groups, scope, Train Worlds | 05 |
+| Hunt train groups, scope (incl. current region), Train Worlds | 05 |
 | S ranks, kill notifications, scope, S Rank Worlds | 05 |
 | Lifestream integration & Ctrl-click teleport | 05 |
 | Socket connection status, reconnect, activity log | 05 |
@@ -113,8 +114,9 @@ A short **mock-up walkthrough** (~15 s, H.264 1280×720) cross-fades through the
 ## How it works
 
 The plugin listens on a Socket.IO connection to the alert server upstream uses. Snoozed alerts are dropped; the rest
-are filtered by expansion group and scope (enabled data centers and worlds, or current data center, current world or
-home world), separately for trains and S ranks. A world's data center comes from the game's world sheet. With
+are filtered by expansion group and scope (enabled data centers and worlds, or current region, current data center,
+current world or home world), separately for trains and S ranks. A world's data center and region come from the game's
+world sheet; *Current region only* drops the alert when either region is unknown. With
 *Suppress Duplicate Messages* on, a repeat train for the same group and world within 2 minutes is dropped.
 
 A passing alert is stored in the history, raised as an IPC event, then shown as a chat line, a toast (when on) and a
@@ -135,8 +137,8 @@ Dalamud's *Open* and *Settings* buttons for the plugin open the same two windows
 
 Eight pages: Hunt Trains, Train Worlds, S Ranks, S Rank Worlds, General, Integrations, Connection, Debug.
 
-- **Hunt Trains / S Ranks** — expansion groups and scope (trains default to all configured worlds, S ranks to the
-  current data center); S ranks add an on/off switch and kill notifications.
+- **Hunt Trains / S Ranks** — expansion groups and scope: all configured, current region, current data center, current
+  world or home world (trains default to all configured worlds, S ranks to the current data center); S ranks add an on/off switch and kill notifications.
 - **Train Worlds / S Rank Worlds** — data center and world ticks, used only with the *All configured* scope.
 - **General** — duplicates, flag map on arrival, data center name, hide in duty, mute in cutscenes; chat channel and
   colours; relay channels per character (CWLS per region), region lock, echo test, `<flag>` relaying, the two templates;

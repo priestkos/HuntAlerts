@@ -24,6 +24,8 @@
     .log { border: 1px solid #444; border-radius: 3px; padding: 4px 6px; min-height: 120px; }
     #dbg-body .row { margin: 1px 0; }
     #dbg-body .input, #dbg-body .combo { padding: 0 5px; }
+    .mosaic .srank-body { line-height: 1.3; }
+    .mosaic .srank-body .checkbox-row, .mosaic .srank-body .radio-row { margin: 1px 0; }
     .notice p { margin-top: 6px; line-height: 1.35; }
   </style>
 </head>
@@ -40,6 +42,7 @@
             <div class="checkbox-row"><input type="checkbox" checked /> Dawntrail</div>
             <div class="section-header">Hunt Train Scope</div>
             <div class="radio-row"><input type="radio" name="scope" checked /> All configured datacenters/worlds</div>
+            <div class="radio-row"><input type="radio" name="scope" /> Current region only</div>
             <div class="radio-row"><input type="radio" name="scope" /> Current datacenter only</div>
             <div class="radio-row"><input type="radio" name="scope" /> Current world only</div>
             <div class="radio-row"><input type="radio" name="scope" /> Home world only</div>
@@ -58,7 +61,7 @@
       </div>
       <div class="imgui-window">
         <div class="imgui-titlebar"><span>HuntAlerts</span><span class="titlebar-btns">✕</span></div>
-        <div class="imgui-body">
+        <div class="imgui-body srank-body">
             <div class="section-header">S Rank Options</div>
             <div class="checkbox-row"><input type="checkbox" checked /> S Ranks Enabled</div>
             <div class="checkbox-row"><input type="checkbox" checked /> Show kill notifications</div>
@@ -70,6 +73,7 @@
             <div class="checkbox-row"><input type="checkbox" checked /> Dawntrail</div>
             <div class="section-header">S Rank Scope</div>
             <div class="radio-row"><input type="radio" name="sscope" /> All configured datacenters/worlds (use the S Rank Worlds tab)</div>
+            <div class="radio-row"><input type="radio" name="sscope" /> Current region only</div>
             <div class="radio-row"><input type="radio" name="sscope" checked /> Current datacenter only</div>
             <div class="radio-row"><input type="radio" name="sscope" /> Current world only</div>
             <div class="radio-row"><input type="radio" name="sscope" /> Home world only</div>
