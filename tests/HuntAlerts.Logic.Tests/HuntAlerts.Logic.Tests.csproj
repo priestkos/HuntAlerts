@@ -13,6 +13,16 @@
     <Compile Include="../../HuntAlerts/Messaging/HuntMessageFormatting.cs" />
     <Compile Include="../../HuntAlerts/Messaging/HuntMessageParsing.cs" />
     <Compile Include="../../HuntAlerts/Helpers/ArrowWaypoint.cs" />
+    <Compile Include="../../HuntAlerts/Helpers/RegionGuard.cs" />
+    <Compile Include="../../HuntAlerts/Helpers/AtomicHistory.cs" />
+    <Compile Include="../../HuntAlerts/Helpers/HistoryStore.cs" />
+    <Compile Include="../../HuntAlerts/Configuration/ConfigMigrator.cs" />
+    <Compile Include="../../HuntAlerts/Messaging/BoundedWebSocket.cs" />
+    <Compile Include="../../HuntAlerts/Messaging/FeedGate.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="SocketIOClient" Version="3.1.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
 </Project>

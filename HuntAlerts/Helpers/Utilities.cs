@@ -159,12 +159,14 @@ namespace HuntAlerts.Helpers
                 string currentregionName = WorldData.TryGetWorld(currentworldName, out var cwInfo) ? WorldData.RegionLabel(cwInfo.Region) : "";
                 string huntregionName    = WorldData.TryGetWorld(world,            out var hwInfo) ? WorldData.RegionLabel(hwInfo.Region) : "";
 
-                if (huntregionName != currentregionName)
+                if (!RegionGuard.SameRegion(currentregionName, huntregionName))
                 {
                     Svc.Chat.Print("You can't teleport there, you are not in the same region as this hunt");
                     return;
                 }
 
+                world = hwInfo.Name;
+                currentworldName = cwInfo.Name;
                 bool hasToServerTransfer = currentworldName != world;
                 PluginLog.Information($"[Teleport] currentworld={currentworldName} target={world} hasToServerTransfer={hasToServerTransfer} region={currentregionName}");
                 if (hasToServerTransfer)
