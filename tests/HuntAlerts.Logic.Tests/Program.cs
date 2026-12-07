@@ -106,18 +106,17 @@ finally
     System.Globalization.CultureInfo.CurrentCulture = savedCulture;
 }
 
-// 5. Coordinates from server text: separators, decimals, padding, no match.
-foreach (var (text, x, y) in new (string, float, float)[]
+// Coordinate fields must contain exactly a comma-separated pair, not unrelated prose or out-of-range values.
+foreach (var (text, expected) in new (string, (float?, float?))[]
 {
-    ("(12.3, 4.5)", 12.3f, 4.5f), ("12,4", 12f, 4f), ("x 7.25 31.5 y", 7.25f, 31.5f),
-    ("21.1 - 9.9", 21.1f, 9.9f), ("Il Mheg ( 30.2 , 6.1 ) i2", 30.2f, 6.1f),
+    ("(12.3, 4.5)", (12.3f, 4.5f)), ("12,4", (12f, 4f)),
+    ("Instance 2 21.4, 18.2", (null, null)), ("1, 42", (1f, 42f)),
+    ("0, 5", (null, null)), ("42.1, 5", (null, null)),
+    ("-1, 2", (null, null)), ("3, 4 junk", (null, null)),
+    ("3 4", (null, null)), ("3 - 4", (null, null)),
+    ("", (null, null)), ("12", (null, null)),
 })
-{
-    var (cx, cy) = HuntMessageParsing.ExtractCoordinates(text);
-    Check(cx == x && cy == y, $"coords '{text}' -> ({cx}, {cy})");
-}
-foreach (var text in new[] { "", "no numbers here", "12" })
-    Check(HuntMessageParsing.ExtractCoordinates(text) == (null, null), $"coords none '{text}'");
+    Check(HuntMessageParsing.ExtractCoordinates(text) == expected, $"strict coords '{text}'");
 
 // 6. StripLocalized: drop the bracketed localized suffix (ASCII or full-width), trim, null-safe.
 Check(HuntMessageParsing.StripLocalized(null!) == "", "strip null");
@@ -140,6 +139,90 @@ Check(ArrowWaypoint.TerritoryTypeId == 817 && !ArrowWaypoint.Forced && ArrowWayp
 ArrowWaypoint.Clear();
 Check(!ArrowWaypoint.IsActive && !ArrowWaypoint.Forced, "waypoint cleared");
 
+Check(!RegionGuard.SameRegion("", ""), "unknown worlds cannot teleport");
+Check(!RegionGuard.SameRegion("??", "??"), "unsupported regions cannot teleport");
+Check(RegionGuard.SameRegion("NA", "NA"), "same supported region allowed");
+Check(!RegionGuard.SameRegion("NA", "EU"), "different regions rejected");
+
+var historyDir = Path.Combine(Path.GetTempPath(), "huntalerts-test-" + Guid.NewGuid());
+Directory.CreateDirectory(historyDir);
+try
+{
+    var path = Path.Combine(historyDir, "history.json");
+    File.WriteAllText(path, "original");
+    try { AtomicHistory.Write(path, stream => { stream.WriteByte(42); throw new IOException("simulated disk failure"); }); }
+    catch (IOException) { }
+    Check(File.ReadAllText(path) == "original", "history failure preserves original bytes");
+    AtomicHistory.Write(path, stream => stream.Write(Encoding.UTF8.GetBytes("replacement")));
+    Check(File.ReadAllText(path) == "replacement", "history atomic replacement writes new content");
+    ECommons.DalamudServices.Svc.PluginInterface.ConfigDirectory = new DirectoryInfo(historyDir);
+    var storePath = Path.Combine(historyDir, "HuntAlerts.History.json");
+    File.WriteAllText(storePath, "broken JSON");
+    HistoryStore.TryLoad();
+    HistoryStore.Save(1, 0, 0, []);
+    Check(File.ReadAllText(storePath) == "broken JSON", "history load error blocks subsequent saves");
+    File.WriteAllText(storePath, "{\"Version\":999,\"Slots\":[]}");
+    HistoryStore.TryLoad();
+    Check(File.Exists(storePath), "unknown history schema remains intact");
+    Check(File.ReadAllText(path + ".bak") == "original", "history backup preserves previous content");
+}
+finally { Directory.Delete(historyDir, true); }
+
+var configDir = Path.Combine(Path.GetTempPath(), "huntalerts-config-test-" + Guid.NewGuid());
+Directory.CreateDirectory(configDir);
+try
+{
+    var configPath = Path.Combine(configDir, "config.json");
+    var historyPath = Path.Combine(configDir, "HuntAlerts.History.json");
+    File.WriteAllText(configPath, "recoverable config");
+    File.WriteAllText(historyPath, "recoverable history");
+    ECommons.DalamudServices.Svc.PluginInterface.ConfigFile = new FileInfo(configPath);
+    ECommons.DalamudServices.Svc.PluginInterface.ConfigDirectory = new DirectoryInfo(configDir);
+    ECommons.DalamudServices.Svc.PluginInterface.Read = () => throw new IOException("failed read");
+    try { HuntAlerts.ConfigMigrator.LoadOrMigrate(); } catch (IOException) { }
+    Check(File.Exists(configPath) && File.ReadAllText(configPath) == "recoverable config", "config load failure preserves config");
+    Check(File.Exists(historyPath) && File.ReadAllText(historyPath) == "recoverable history", "config load failure preserves history");
+    ECommons.DalamudServices.Svc.PluginInterface.Read = () => null;
+    try { HuntAlerts.ConfigMigrator.LoadOrMigrate(); } catch (InvalidDataException) { }
+    Check(File.ReadAllText(configPath) == "recoverable config", "null config preserves existing file");
+    ECommons.DalamudServices.Svc.PluginInterface.Read = () => new HuntAlerts.Configuration { Version = 1 };
+    try { HuntAlerts.ConfigMigrator.LoadOrMigrate(); } catch (InvalidDataException) { }
+    Check(File.ReadAllText(configPath) == "recoverable config", "unsupported version preserved");
+    ECommons.DalamudServices.Svc.PluginInterface.Read = () => new HuntAlerts.Configuration { Version = 3 };
+    HuntAlerts.ConfigMigrator.LoadOrMigrate();
+    Check(File.ReadAllText(configPath) == "saved", "supported migration saved");
+    Check(Directory.GetFiles(configDir, "config.json.pre-migration.*.bak").Select(File.ReadAllText).Single() == "recoverable config", "migration backup preserved");
+}
+finally { Directory.Delete(configDir, true); }
+
+var wsSource = new FakeSocket { Count = 8192, End = false };
+using (var bounded = new BoundedWebSocket(wsSource))
+{
+    bool rejected = false;
+    try
+    {
+        for (int i = 0; i < 10; i++) await bounded.ReceiveAsync(8192, CancellationToken.None);
+    }
+    catch (IOException) { rejected = true; }
+    Check(rejected, "fragmented oversized websocket message rejected before reassembly");
+    Check(wsSource.Disposed, "oversized websocket disposed");
+}
+
+var gate = new FeedGate();
+Check(!gate.TrySchedule(new string('x', 8193), () => { }), "feed rejects oversized payload");
+var accepted = 0;
+for (int i = 0; i < 100; i++) if (gate.TrySchedule("event", () => { })) accepted++;
+Check(accepted == 32, "feed queue remains bounded");
+gate.Complete();
+Check(gate.TrySchedule("event", () => { }), "feed frees pending slot");
+var rateGate = new FeedGate();
+var rateAccepted = 0;
+for (int i = 0; i < 100; i++)
+{
+    if (rateGate.TrySchedule("event", () => { })) { rateAccepted++; rateGate.Complete(); }
+}
+Check(rateAccepted == 60, "feed limits sustained scheduling rate");
+
 string Run(Func<string> f)
 {
     try { return f(); }
@@ -152,5 +235,10 @@ return fail == 0 ? 0 : 1;
 namespace ECommons.Logging
 {
     // Test shim for the one ECommons member HuntMessageFormatting.cs calls.
-    internal static class PluginLog { public static void Verbose(string _) { } }
+    internal static class PluginLog
+    {
+        public static void Verbose(string _) { }
+        public static void Warning(string _) { }
+        public static void Information(string _) { }
+    }
 }

@@ -21,6 +21,7 @@ internal sealed class PersistedCache
 internal static class HistoryStore
 {
     private const string FileName = "HuntAlerts.History.json";
+    private static bool loadFailed;
 
     private static string FilePath =>
         Path.Combine(Svc.PluginInterface.ConfigDirectory.FullName, FileName);
@@ -29,33 +30,36 @@ internal static class HistoryStore
     {
         try
         {
-            if (!File.Exists(FilePath)) return null;
             var json = File.ReadAllText(FilePath);
             var doc  = JsonConvert.DeserializeObject<PersistedCache>(json);
-            if (doc == null || doc.Slots == null) return null;
+            if (doc == null || doc.Slots == null) throw new InvalidDataException("Invalid history data.");
             if (doc.Version != PersistedCache.CurrentVersion)
-            {
-                PluginLog.Verbose($"HistoryStore: schema version mismatch (got {doc.Version}, want {PersistedCache.CurrentVersion}); discarding old cache.");
-                try { File.Delete(FilePath); } catch { }
-                return null;
-            }
+                throw new InvalidDataException($"Unsupported history version {doc.Version}.");
             return doc;
         }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
         catch (Exception ex)
         {
-            PluginLog.Warning($"HistoryStore: load failed ({ex.Message}).");
+            loadFailed = true;
+            PluginLog.Warning($"HistoryStore: load failed; history saves disabled to preserve the file ({ex.Message}).");
             return null;
         }
     }
 
     public static void Save(int capacity, int commandCount, int clearedAtCount, HuntTrainMessage?[] slots)
     {
+        if (loadFailed) return;
         try
         {
             Svc.PluginInterface.ConfigDirectory.Create();
             var doc  = new PersistedCache { Capacity = capacity, CommandCount = commandCount, ClearedAtCount = clearedAtCount, Slots = slots };
             var json = JsonConvert.SerializeObject(doc, Formatting.None);
-            File.WriteAllText(FilePath, json);
+            AtomicHistory.Write(FilePath, stream =>
+            {
+                using var writer = new StreamWriter(stream, leaveOpen: true);
+                writer.Write(json);
+            });
         }
         catch (Exception ex)
         {

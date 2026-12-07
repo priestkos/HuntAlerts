@@ -33,6 +33,7 @@ public sealed class HuntSocketConnection : IDisposable
     private SocketIOClient.SocketIO? socket;
     private CancellationTokenSource? cancellationTokenSource;
     private readonly ConcurrentDictionary<(string Kind, string World), DateTime> recentMessagesCache = [];
+    private readonly FeedGate feedGate = new();
 
     public ConnectionState SocketState { get; private set; } = ConnectionState.Unknown;
     public DateTime? LastStateChangeUtc { get; private set; }
@@ -88,6 +89,8 @@ public sealed class HuntSocketConnection : IDisposable
             RandomizationFactor = 0.5,
             Transport = SocketIOClient.Transport.TransportProtocol.WebSocket,
         });
+
+        socket.ClientWebSocketProvider = () => new BoundedWebSocket(new SocketIOClient.Transport.WebSockets.DefaultClientWebSocket());
 
         socket.OnConnected += (_, _) =>
         {
@@ -171,7 +174,7 @@ public sealed class HuntSocketConnection : IDisposable
 
     public Task ProcessMessage(string messageString)
     {
-        if (string.IsNullOrEmpty(messageString)) return Task.CompletedTask;
+        if (string.IsNullOrEmpty(messageString) || messageString.Length > 8192) return Task.CompletedTask;
         try
         {
             if (messageString.StartsWith("Alert:"))
@@ -180,16 +183,18 @@ public sealed class HuntSocketConnection : IDisposable
                 var formatted = "HuntAlerts Admin Broadcast\n" + alertMessage;
                 var message = new SeStringBuilder().AddUiForeground(16).AddText(formatted).AddUiForegroundOff().Build();
                 // Socket thread: IChatGui's queue is not thread-safe, so print on the framework thread.
-                _ = new TickScheduler(() => PrintChat(message));
+                feedGate.TrySchedule(messageString, () => _ = new TickScheduler(() => { try { PrintChat(message); } finally { feedGate.Complete(); } }));
                 return Task.CompletedTask;
             }
 
             var huntMessage = JsonConvert.DeserializeObject<HuntMessage>(messageString);
-            if (huntMessage == null) return Task.CompletedTask;
+            if (huntMessage == null || (huntMessage.Type != "new_hunt" && huntMessage.Type != "srank") ||
+                string.IsNullOrWhiteSpace(huntMessage.Kind) || huntMessage.Kind.Length > 64 ||
+                string.IsNullOrWhiteSpace(huntMessage.World) || huntMessage.World.Length > 64) return Task.CompletedTask;
 
             if (!Svc.ClientState.IsLoggedIn) return Task.CompletedTask;
 
-            _ = new TickScheduler(() =>
+            feedGate.TrySchedule(messageString, () => _ = new TickScheduler(() =>
             {
                 try
                 {
@@ -205,7 +210,8 @@ public sealed class HuntSocketConnection : IDisposable
                 {
                     e.Log();
                 }
-            });
+                finally { feedGate.Complete(); }
+            }));
         }
         catch (JsonException ex)
         {
@@ -243,21 +249,24 @@ public sealed class HuntSocketConnection : IDisposable
             return;
         }
 
-        var dedupeKey = (hm.Kind, hm.World);
-        if (config.SuppressDuplicates &&
-            recentMessagesCache.TryGetValue(dedupeKey, out var last) &&
-            DateTime.Now - last < TimeSpan.FromMinutes(2))
-        {
-            PluginLog.Verbose("Train suppressed by dedup window.");
-            return;
-        }
-        recentMessagesCache[dedupeKey] = DateTime.Now;
-
         if (!HuntAlertFilter.IsTrainGroupEnabled(config, hm.Kind))
         {
             PluginLog.Verbose($"Train kind '{hm.Kind}' not enabled.");
             return;
         }
+        if (!WorldData.TryGetWorld(hm.World, out var canonicalWorld)) return;
+        hm.World = canonicalWorld.Name;
+        foreach (var old in recentMessagesCache)
+            if (DateTime.UtcNow - old.Value >= TimeSpan.FromMinutes(2)) recentMessagesCache.TryRemove(old.Key, out _);
+        var dedupeKey = (hm.Kind, hm.World);
+        if (config.SuppressDuplicates &&
+            recentMessagesCache.TryGetValue(dedupeKey, out var last) &&
+            DateTime.UtcNow - last < TimeSpan.FromMinutes(2))
+        {
+            PluginLog.Verbose("Train suppressed by dedup window.");
+            return;
+        }
+        if (config.SuppressDuplicates && recentMessagesCache.Count < 1024) recentMessagesCache[dedupeKey] = DateTime.UtcNow;
 
         var playerCtx = SnapshotPlayer();
         var huntDc = HuntAlertFilter.DatacenterOf(hm.World);

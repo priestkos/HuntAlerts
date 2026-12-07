@@ -9,37 +9,44 @@ namespace HuntAlerts
 {
     internal static class ConfigMigrator
     {
-        private const string HistoryFileName = "HuntAlerts.History.json";
-
         public static Configuration LoadOrMigrate()
         {
             try
             {
-                var existing = Svc.PluginInterface.GetPluginConfig() as Configuration;
-                if (existing != null)
+                // A missing file is the only safe reason to create defaults. A null result with an
+                // existing file may mean the host could not deserialize it.
+                var configPath = Svc.PluginInterface.ConfigFile.FullName;
+                bool exists;
+                try { File.GetAttributes(configPath); exists = true; }
+                catch (FileNotFoundException) { exists = false; }
+                catch (DirectoryNotFoundException) { exists = false; }
+                if (!exists)
                 {
-                    if (existing.Version >= 4) return existing;
-
-                    if (existing.Version == 2) MigrateV2ToV3(existing);
-                    if (existing.Version == 3)
-                    {
-                        MigrateV3ToV4(existing);
-                        existing.Save();
-                        return existing;
-                    }
+                    var fresh = new Configuration();
+                    ApplyDefaults(fresh);
+                    fresh.Save();
+                    return fresh;
                 }
+
+                var existing = Svc.PluginInterface.GetPluginConfig() as Configuration
+                    ?? throw new InvalidDataException("Existing HuntAlerts configuration could not be read.");
+                if (existing.Version == 4) return existing;
+                if (existing.Version == 2) MigrateV2ToV3(existing);
+                if (existing.Version == 3)
+                {
+                    // Preserve the original migration source before the host's config save.
+                    File.Copy(configPath, configPath + ".pre-migration." + Guid.NewGuid().ToString("N") + ".bak", overwrite: false);
+                    MigrateV3ToV4(existing);
+                    existing.Save();
+                    return existing;
+                }
+                throw new InvalidDataException($"Unsupported HuntAlerts configuration version {existing.Version}.");
             }
             catch (Exception ex)
             {
-                PluginLog.Warning($"HuntAlerts: incompatible saved config detected ({ex.Message}); wiping and starting fresh.");
+                PluginLog.Warning($"HuntAlerts: config load or migration failed; settings and history preserved ({ex.Message}).");
+                throw;
             }
-
-            WipeFiles();
-
-            var fresh = new Configuration();
-            ApplyDefaults(fresh);
-            fresh.Save();
-            return fresh;
         }
 
         private static void MigrateV2ToV3(Configuration c)
@@ -90,26 +97,5 @@ namespace HuntAlerts
             c.LastSeenChangelogVersion = Changelog.Revision;
         }
 
-        private static void WipeFiles()
-        {
-            DeleteIfExists(Svc.PluginInterface.ConfigFile.FullName);
-            DeleteIfExists(Path.Combine(Svc.PluginInterface.ConfigDirectory.FullName, HistoryFileName));
-        }
-
-        private static void DeleteIfExists(string path)
-        {
-            try
-            {
-                if (File.Exists(path))
-                {
-                    File.Delete(path);
-                    PluginLog.Information($"HuntAlerts: deleted incompatible file: {path}");
-                }
-            }
-            catch (Exception ex)
-            {
-                PluginLog.Warning($"HuntAlerts: failed to delete '{path}': {ex.Message}");
-            }
-        }
     }
 }
