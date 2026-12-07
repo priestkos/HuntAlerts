@@ -41,8 +41,19 @@ internal static class HistoryStore
         catch (DirectoryNotFoundException) { return null; }
         catch (Exception ex)
         {
-            loadFailed = true;
-            PluginLog.Warning($"HistoryStore: load failed; history saves disabled to preserve the file ({ex.Message}).");
+            // Unreadable or another version: keep the file under a new name and start a fresh history.
+            // If it cannot even be moved, stop saving this session so it is never overwritten.
+            var aside = $"{FilePath}.bad-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}";
+            try
+            {
+                File.Move(FilePath, aside);
+                PluginLog.Warning($"HistoryStore: could not load history ({ex.Message}); kept it as {Path.GetFileName(aside)} and started a new one.");
+            }
+            catch (Exception moveEx)
+            {
+                loadFailed = true;
+                PluginLog.Warning($"HistoryStore: could not load history ({ex.Message}) or set it aside ({moveEx.Message}); history saves are off until restart.");
+            }
             return null;
         }
     }

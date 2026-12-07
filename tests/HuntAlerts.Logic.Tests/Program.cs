@@ -106,15 +106,16 @@ finally
     System.Globalization.CultureInfo.CurrentCulture = savedCulture;
 }
 
-// Coordinate fields must contain exactly a comma-separated pair, not unrelated prose or out-of-range values.
+// 5. Coordinates from server text: exactly two map-range numbers (1-42) separated by a comma, spaces or a hyphen,
+// in any surrounding text; a third number makes the pair ambiguous.
 foreach (var (text, expected) in new (string, (float?, float?))[]
 {
-    ("(12.3, 4.5)", (12.3f, 4.5f)), ("12,4", (12f, 4f)),
-    ("Instance 2 21.4, 18.2", (null, null)), ("1, 42", (1f, 42f)),
-    ("0, 5", (null, null)), ("42.1, 5", (null, null)),
-    ("-1, 2", (null, null)), ("3, 4 junk", (null, null)),
-    ("3 4", (null, null)), ("3 - 4", (null, null)),
-    ("", (null, null)), ("12", (null, null)),
+    ("(12.3, 4.5)", (12.3f, 4.5f)), ("12,4", (12f, 4f)), ("x 7.25 31.5 y", (7.25f, 31.5f)),
+    ("21.1 - 9.9", (21.1f, 9.9f)), ("21.1-9.9", (21.1f, 9.9f)), ("Il Mheg ( 30.2 , 6.1 ) i2", (30.2f, 6.1f)),
+    ("Instance 2 21.4, 18.2", (null, null)), ("1, 2, 3", (null, null)), ("1, 42", (1f, 42f)),
+    ("0, 5", (null, null)), ("42.1, 5", (null, null)), ("-1, 2", (null, null)), ("3, -4", (null, null)),
+    ("3, 4 junk", (3f, 4f)), ("3 4", (3f, 4f)), ("3 - 4", (3f, 4f)), ("3 ; 4", (null, null)),
+    ("", (null, null)), ("12", (null, null)), ("no numbers here", (null, null)),
 })
     Check(HuntMessageParsing.ExtractCoordinates(text) == expected, $"strict coords '{text}'");
 
@@ -157,13 +158,23 @@ try
     Check(File.ReadAllText(path) == "replacement", "history atomic replacement writes new content");
     ECommons.DalamudServices.Svc.PluginInterface.ConfigDirectory = new DirectoryInfo(historyDir);
     var storePath = Path.Combine(historyDir, "HuntAlerts.History.json");
+    string[] SetAside() => Directory.GetFiles(historyDir, "HuntAlerts.History.json.bad-*").Order().ToArray();
     File.WriteAllText(storePath, "broken JSON");
-    HistoryStore.TryLoad();
+    Check(HistoryStore.TryLoad() == null, "unreadable history loads as empty");
+    Check(SetAside().Select(File.ReadAllText).SequenceEqual(["broken JSON"]), "unreadable history is set aside, not deleted");
     HistoryStore.Save(1, 0, 0, []);
-    Check(File.ReadAllText(storePath) == "broken JSON", "history load error blocks subsequent saves");
+    Check(File.Exists(storePath) && File.ReadAllText(storePath).Contains("\"Version\":2"), "history saving continues after an unreadable file");
     File.WriteAllText(storePath, "{\"Version\":999,\"Slots\":[]}");
-    HistoryStore.TryLoad();
-    Check(File.Exists(storePath), "unknown history schema remains intact");
+    Check(HistoryStore.TryLoad() == null, "other history version loads as empty");
+    Check(SetAside().Length == 2 && SetAside().Any(f => File.ReadAllText(f).Contains("999")), "other history version is set aside intact");
+    HistoryStore.Save(1, 0, 0, []);
+    Check(File.ReadAllText(storePath).Contains("\"Version\":2"), "history saving continues after a version change");
+    // When the file cannot even be moved aside (here: locked), saving stays off so the file is never overwritten.
+    var locked = "{\"Version\":1,\"Slots\":[]}";
+    File.WriteAllText(storePath, locked);
+    using (new FileStream(storePath, FileMode.Open, FileAccess.Read, FileShare.None)) { HistoryStore.TryLoad(); }
+    HistoryStore.Save(1, 0, 0, []);
+    Check(File.ReadAllText(storePath) == locked && SetAside().Length == 2, "history that cannot be set aside is preserved, saves stay off");
     Check(File.ReadAllText(path + ".bak") == "original", "history backup preserves previous content");
 }
 finally { Directory.Delete(historyDir, true); }
