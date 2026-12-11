@@ -14,6 +14,7 @@ public class IPCManager
 
     [EzIPCEvent] public Action<HuntTrainMessage> OnHuntTrainMessageReceived;
     [EzIPCEvent] public Action<HuntAlertMessage> OnHuntAlertMessageReceived;
+    [EzIPCEvent] public Action<SRankDeathMessage> OnDeath;
 
     [EzIPC] public bool LifestreamIntegrationEnabled() => HuntAlerts.C.LifestreamIntegration;
     [EzIPC] public bool OpenMapOnArrivalEnabled() => HuntAlerts.C.OpenMapOnArrival;

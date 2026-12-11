@@ -15,5 +15,6 @@ public class HuntMessage
     public required string AetheryteName { get; set; }
     public int Instance { get; set; }
     public long DeathTime { get; set; }
+    public string MessageId { get; set; } = "";
     public required Dictionary<string, object> AdditionalData { get; set; }
 }

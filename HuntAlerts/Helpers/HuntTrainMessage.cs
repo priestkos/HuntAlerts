@@ -8,7 +8,7 @@ public class HuntTrainMessage(string message, string huntType, string huntKind, 
     long postedEpoch, string startLocation, uint startLocationAetheryteId, string startZone, int instance,
     bool openmaponArrival, bool lifestreamEnabled, string creatureName = "",
     uint currentRegionRowId = 0, uint huntRegionRowId = 0,
-    uint startTerritoryTypeId = 0, Vector2 mapLocation = new())
+    uint startTerritoryTypeId = 0, Vector2 mapLocation = new(), string messageId = "")
 {
     public string Message = message;
     public string huntType = huntType;
@@ -33,6 +33,7 @@ public class HuntTrainMessage(string message, string huntType, string huntKind, 
     public Vector2 mapLocation = mapLocation;
     public float mapLocationX => mapLocation.X;
     public float mapLocationY => mapLocation.Y;
+    public string MessageId = messageId;
 }
 
 public record struct HuntAlertMessage(
@@ -49,5 +50,16 @@ public record struct HuntAlertMessage(
     uint StartingTerritoryTypeId,
     int Instance,
     Vector2? MapLocationCoords,
-    uint? creatureNameId
+    uint? creatureNameId,
+    string MessageId
+);
+
+public record SRankDeathMessage(
+    string World,
+    uint HuntWorldId,
+    string CreatureName,
+    uint? CreatureNameId,
+    int Instance,
+    long DeathEpoch,
+    string MessageId
 );
