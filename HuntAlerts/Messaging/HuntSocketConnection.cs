@@ -358,7 +358,7 @@ public sealed class HuntSocketConnection : IDisposable
             openMapOnArrival, lifestreamHooked,
             currentRegionRowId: currentRegionRowId, huntRegionRowId: huntRegionRowId,
             startTerritoryTypeId: startTerritoryTypeId,
-            mapLocation: mapLocationCoords);
+            mapLocation: mapLocationCoords, messageId: hm.MessageId ?? "");
         var typedAlert = new HuntAlertMessage(
             formattedDetail,
             hm.Type ?? "",
@@ -373,7 +373,8 @@ public sealed class HuntSocketConnection : IDisposable
             startTerritoryTypeId,
             1,
             mapLocationCoords,
-            0);
+            0,
+            hm.MessageId ?? "");
 
         var link = Service.MessageCacheManager.AddMessage(htMessage);
         Service.IPCManager.OnHuntTrainMessageReceived(htMessage);
@@ -564,7 +565,7 @@ public sealed class HuntSocketConnection : IDisposable
                 openMapOnArrival, lifestreamHooked, creatureName,
                 currentRegionRowId: currentRegionRowId, huntRegionRowId: huntRegionRowId,
                 startTerritoryTypeId: startTerritoryTypeId,
-                mapLocation: mapLocationCoords);
+                mapLocation: mapLocationCoords, messageId: hm.MessageId ?? "");
 
             var typedAlert = new HuntAlertMessage(
                 detail,
@@ -580,7 +581,8 @@ public sealed class HuntSocketConnection : IDisposable
                 startTerritoryTypeId,
                 instance,
                 mapLocationCoords,
-                Svc.Data.GetExcelSheet<BNpcName>(ClientLanguage.English).FirstOrNull(r => r.Singular.ExtractText().Equals(creatureName.Trim(), StringComparison.OrdinalIgnoreCase))?.RowId);
+                Svc.Data.GetExcelSheet<BNpcName>(ClientLanguage.English).FirstOrNull(r => r.Singular.ExtractText().Equals(creatureName.Trim(), StringComparison.OrdinalIgnoreCase))?.RowId,
+                hm.MessageId ?? "");
 
             var link = Service.MessageCacheManager.AddMessage(htMessage);
             Service.IPCManager.OnHuntTrainMessageReceived(htMessage);
@@ -615,6 +617,11 @@ public sealed class HuntSocketConnection : IDisposable
         }
         else
         {
+            var deathWorldId = TryGetWorld(hm.World, out var deathWorld) ? deathWorld.RowId : 0u;
+            var deathCreatureId = Svc.Data.GetExcelSheet<BNpcName>(ClientLanguage.English)
+                .FirstOrNull(r => r.Singular.ExtractText().Equals(creatureName.Trim(), StringComparison.OrdinalIgnoreCase))?.RowId;
+            Service.IPCManager.OnDeath(new SRankDeathMessage(hm.World, deathWorldId, creatureName, deathCreatureId, instance, deathTime, hm.MessageId ?? ""));
+
             if (!config.SRankKillNotifications || !config.ChatAlertsEnabled)
             {
                 PluginLog.Verbose("S Rank kill notification suppressed by setting.");
