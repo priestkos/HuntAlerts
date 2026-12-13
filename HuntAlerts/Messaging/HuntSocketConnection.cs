@@ -125,6 +125,20 @@ public sealed class HuntSocketConnection : IDisposable
             await ProcessMessage(messageString);
         });
 
+        socket.On("bozja", response =>
+        {
+            if (!HuntAlerts.C.BozjaEnabled) return;
+            try
+            {
+                ProcessBozjaMessage(response.GetValue<string>());
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Warning("HuntAlerts: could not read bozja payload.");
+                PluginLog.Verbose($"bozja: {ex}");
+            }
+        });
+
         SetSocketState(ConnectionState.Connecting);
         LogConnection("INFO", $"Connecting...");
         socket.ConnectAsync().ContinueWith(task =>
@@ -219,6 +233,113 @@ public sealed class HuntSocketConnection : IDisposable
             PluginLog.Verbose($"json: {ex}");
         }
         return Task.CompletedTask;
+    }
+
+    public sealed class BozjaRole
+    {
+        [JsonProperty("id")]    public string? Id { get; set; }
+        [JsonProperty("label")] public string? Label { get; set; }
+    }
+
+    public sealed class BozjaMessage
+    {
+        [JsonProperty("type")]         public string? Type { get; set; }
+        [JsonProperty("roles")]        public List<BozjaRole>? Roles { get; set; }
+        [JsonProperty("label")]        public string? Label { get; set; }
+        [JsonProperty("content")]      public string? Content { get; set; }
+        [JsonProperty("author")]       public string? Author { get; set; }
+        [JsonProperty("source")]       public string? Source { get; set; }
+        [JsonProperty("posted_epoch")] public long Posted_Epoch { get; set; }
+        [JsonProperty("messageId")]    public string? MessageId { get; set; }
+        [JsonProperty("images")]       public List<string>? Images { get; set; }
+    }
+
+    public void ProcessBozjaMessage(string messageString)
+    {
+        BozjaMessage? bm;
+        try
+        {
+            bm = JsonConvert.DeserializeObject<BozjaMessage>(messageString);
+        }
+        catch (JsonException ex)
+        {
+            PluginLog.Warning("HuntAlerts: invalid bozja JSON payload from server.");
+            PluginLog.Verbose($"json: {ex}");
+            return;
+        }
+        if (bm == null) return;
+        if (!Svc.ClientState.IsLoggedIn) return;
+
+        _ = new TickScheduler(() =>
+        {
+            try
+            {
+                HandleBozjaEvent(bm);
+            }
+            catch (Exception e)
+            {
+                e.Log();
+            }
+        });
+    }
+
+    private void HandleBozjaEvent(BozjaMessage bm)
+    {
+        var config = HuntAlerts.C;
+        if (!config.BozjaEnabled) return;
+
+        if (Service.Snooze.IsSnoozed)
+        {
+            PluginLog.Verbose($"Bozja suppressed: snoozed for {Math.Ceiling(Service.Snooze.SnoozeRemaining.TotalMinutes)}m more.");
+            return;
+        }
+        var label = !string.IsNullOrWhiteSpace(bm.Label)
+            ? bm.Label!
+            : string.Join(", ", (bm.Roles ?? []).Select(r => r.Label ?? r.Id).Where(s => !string.IsNullOrEmpty(s)));
+        if (string.IsNullOrWhiteSpace(label)) label = "Bozja";
+
+        var content = HuntMessageFormatting.ReplaceTimestampsWithLocalTime(bm.Content ?? "");
+        content = HuntMessageFormatting.RemoveDiscordEmojis(content).Trim();
+        var postedLocal = bm.Posted_Epoch > 0 ? HuntMessageFormatting.ConvertTime(bm.Posted_Epoch) : "";
+
+        PluginLog.Verbose($"Bozja alert: {label} msg={bm.MessageId}");
+
+        var ht = new HuntTrainMessage(content, "bozja", label, bm.Source ?? "",
+            "", "", "", postedLocal, bm.Posted_Epoch, "", 0, "", 1, false, false,
+            bm.Author ?? "", messageId: bm.MessageId ?? "")
+        {
+            Images = bm.Images,
+        };
+        var link = Service.MessageCacheManager.AddMessage(ht);
+
+        Service.IPCManager.OnBozjaMessageReceived(new BozjaAlertMessage(
+            label,
+            (bm.Roles ?? []).Select(r => r.Id ?? "").Where(s => s.Length > 0).ToList(),
+            content, bm.Source ?? "", bm.Author ?? "", bm.Posted_Epoch,
+            bm.Images ?? [], bm.MessageId ?? ""));
+
+        if (Utilities.HideAlertsNow)
+        {
+            PluginLog.Verbose("Bozja alert hidden: in duty.");
+            return;
+        }
+
+        Service.ToastWindow.ShowBozja(ht);
+
+        if (config.ChatAlertsEnabled)
+        {
+            var b = new SeStringBuilder();
+            if (config.BozjaTextColor != 0) b.AddUiForeground((ushort)config.BozjaTextColor);
+            b.Add(link);
+            b.AddText($"[Bozja] {label} (Click for message)");
+            if (!string.IsNullOrEmpty(content)) b.AddText("\n" + content);
+            b.Add(RawPayload.LinkTerminator);
+            if (config.BozjaTextColor != 0) b.AddUiForegroundOff();
+            PrintChat(b.Build());
+        }
+
+        if (!Utilities.MuteAlertSoundNow && config.BozjaSoundEffect != 0)
+            UIGlobals.PlayChatSoundEffect((uint)config.BozjaSoundEffect);
     }
 
     public void SimulateHuntMessage(HuntMessage hm)

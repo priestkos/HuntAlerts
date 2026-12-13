@@ -75,7 +75,7 @@ public class HuntListWindow : Window
                 ImGui.TextUnformatted(icon);
                 ImGui.PopFont();
                 ImGui.Spacing();
-                var msg = "No hunts have come in yet.";
+                var msg = "No alerts have come in yet.";
                 var msgWidth = ImGui.CalcTextSize(msg).X;
                 ImGui.SetCursorPosX((ImGui.GetWindowWidth() - msgWidth) * 0.5f);
                 ImGui.TextUnformatted(msg);
@@ -158,11 +158,12 @@ public class HuntListWindow : Window
             var msg = messages[i];
             if (msg == null) continue;
 
+            var isBozja    = msg.IsBozja;
             var isTrain    = msg.huntType == "new_hunt";
-            var badgeText  = isTrain ? "TRAIN" : "S RANK";
-            var badgeStyle = isTrain ? BadgeStyle.Train : BadgeStyle.SRank;
-            var accent     = isTrain ? Theme.TrainBorder : Theme.SRankBorder;
-            var kindLabel  = NormalizeKindLabel(msg.huntKind);
+            var badgeText  = isBozja ? "BOZJA" : isTrain ? "TRAIN" : "S RANK";
+            var badgeStyle = isBozja ? BadgeStyle.Bozja : isTrain ? BadgeStyle.Train : BadgeStyle.SRank;
+            var accent     = isBozja ? Theme.BozjaBorder : isTrain ? Theme.TrainBorder : Theme.SRankBorder;
+            var kindLabel  = isBozja ? (string.IsNullOrEmpty(msg.huntKind) ? "Bozja" : msg.huntKind) : NormalizeKindLabel(msg.huntKind);
             var world      = msg.huntWorld ?? "Unknown";
             var dc         = HuntAlertFilter.DatacenterOf(msg.huntWorld ?? "Unknown");
             var time       = FormatClockTime(msg);
@@ -177,8 +178,15 @@ public class HuntListWindow : Window
 
             if (ImGui.InvisibleButton("##card", new Vector2(width, cardHeight)))
             {
-                Service.NotifyWindow.IsOpen = true;
-                Service.NotifyWindow.CurrentMessage = msg;
+                if (isBozja)
+                {
+                    Service.BozjaWindow.Open(msg);
+                }
+                else
+                {
+                    Service.NotifyWindow.IsOpen = true;
+                    Service.NotifyWindow.CurrentMessage = msg;
+                }
             }
             var hovered = ImGui.IsItemHovered();
             if (hovered) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
@@ -228,6 +236,22 @@ public class HuntListWindow : Window
             }
 
             ImGui.SetCursorScreenPos(new Vector2(topLeft.X + padX, topLeft.Y + cardHeight - padY - ImGui.GetTextLineHeight() - 2f));
+            if (isBozja)
+            {
+                var preview = (msg.Message ?? "").Replace("\r", "").Replace('\n', ' ').Trim();
+                if (preview.Length > 80) preview = preview[..80].TrimEnd() + "...";
+                if (!string.IsNullOrEmpty(msg.huntWorld)) Components.Badge(msg.huntWorld, BadgeStyle.World);
+                if (!string.IsNullOrEmpty(preview))
+                {
+                    ImGui.SameLine();
+                    ImGui.PushStyleColor(ImGuiCol.Text, Theme.Subtle);
+                    ImGui.TextUnformatted($"  {preview}");
+                    ImGui.PopStyleColor();
+                }
+                ImGui.SetCursorScreenPos(new Vector2(origin.X, btmRight.Y + cardSpacing));
+                ImGui.PopID();
+                continue;
+            }
             Components.Badge(world, BadgeStyle.World);
             ImGui.SameLine();
             Components.Badge(dc ?? "", BadgeStyle.SRank);

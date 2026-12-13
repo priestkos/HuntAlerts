@@ -19,7 +19,7 @@ namespace HuntAlerts.Windows;
 
 public class ConfigWindow : Window, IDisposable
 {
-    private enum Page { General, Integrations, HuntTrains, TrainWorlds, SRanks, SRankWorlds, Connection, Debug }
+    private enum Page { General, Integrations, HuntTrains, TrainWorlds, SRanks, SRankWorlds, Bozja, Connection, Debug }
 
     private static readonly (Page Id, string Label, FontAwesomeIcon Icon)[] TabDefs =
     {
@@ -27,6 +27,7 @@ public class ConfigWindow : Window, IDisposable
         (Page.TrainWorlds,  "Train Worlds",  FontAwesomeIcon.Globe),
         (Page.SRanks,       "S Ranks",       FontAwesomeIcon.Skull),
         (Page.SRankWorlds,  "S Rank Worlds", FontAwesomeIcon.MapMarkedAlt),
+        (Page.Bozja,        "Bozja",         FontAwesomeIcon.Bullhorn),
         (Page.General,      "General",       FontAwesomeIcon.Cog),
         (Page.Integrations, "Integrations",  FontAwesomeIcon.Plug),
         (Page.Connection,   "Connection",    FontAwesomeIcon.Server),
@@ -223,6 +224,7 @@ public class ConfigWindow : Window, IDisposable
             case Page.TrainWorlds:  DrawWorldsSection();       break;
             case Page.SRanks:       DrawSRankSection();        break;
             case Page.SRankWorlds:  DrawSRankWorldsSection();  break;
+            case Page.Bozja:        DrawBozjaSection();        break;
             case Page.Connection:   DrawConnectionSection();   break;
             case Page.Debug:        DrawDebugSection();        break;
         }
@@ -585,6 +587,52 @@ public class ConfigWindow : Window, IDisposable
         DrawSRankScopeRadio(ScopeMode.CurrentDatacenterOnly, "Current datacenter only");
         DrawSRankScopeRadio(ScopeMode.CurrentWorldOnly,      "Current world only");
         DrawSRankScopeRadio(ScopeMode.HomeWorldOnly,         "Home world only");
+
+        ImGui.EndDisabled();
+    }
+
+    private void DrawBozjaSection()
+    {
+        Components.SectionHeader("Bozja Alerts");
+
+        var bozjaOn = HuntAlerts.C.BozjaEnabled;
+        if (ImGui.Checkbox("Bozja alerts enabled", ref bozjaOn))
+        { HuntAlerts.C.BozjaEnabled = bozjaOn; HuntAlerts.C.Save(); }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Show Bozja / field op role pings (e.g. Castrum, Dalriada) from the HuntAlerts server.\nUses the chat, toast, snooze and duty settings shared with hunt alerts.");
+
+        ImGui.BeginDisabled(!bozjaOn);
+
+        var bozjaSound = HuntAlerts.C.BozjaSoundEffect;
+        if (ImGui.Combo("Bozja Sound", ref bozjaSound, _soundNames, _soundNames.Length))
+        {
+            HuntAlerts.C.BozjaSoundEffect = bozjaSound;
+            if (bozjaSound != 0) UIGlobals.PlayChatSoundEffect((uint)bozjaSound);
+            HuntAlerts.C.Save();
+        }
+
+        var colorOpts = new (string Name, int Value)[]
+        {
+            ("Default", 0), ("Red", 16), ("Green", 43), ("Blue", 57), ("Yellow", 25), ("Purple", 48),
+        };
+        var colorNames = colorOpts.Select(o => o.Name).ToArray();
+        var colorIdx = Math.Max(0, Array.FindIndex(colorOpts, o => o.Value == HuntAlerts.C.BozjaTextColor));
+        if (ImGui.Combo("Bozja Chat Color", ref colorIdx, colorNames, colorNames.Length))
+        { HuntAlerts.C.BozjaTextColor = colorOpts[colorIdx].Value; HuntAlerts.C.Save(); }
+
+        ImGui.Spacing();
+        if (Components.ActionButton(FontAwesomeIcon.Play, "Test Bozja alert", ButtonRole.Success))
+        {
+            var sample = Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                type = "bozja",
+                label = "Castrum (Test)",
+                content = "Test Bozja alert from HuntAlerts settings.",
+                posted_epoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                messageId = "test",
+            });
+            Service.HuntSocketConnection?.ProcessBozjaMessage(sample);
+        }
 
         ImGui.EndDisabled();
     }

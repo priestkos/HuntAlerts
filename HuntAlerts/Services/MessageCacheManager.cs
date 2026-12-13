@@ -89,6 +89,12 @@ public class MessageCacheManager : IDisposable
 
         var msg = Messages[cmd]!;
 
+        if (msg.IsBozja)
+        {
+            Service.BozjaWindow.Open(msg);
+            return;
+        }
+
         if (ctrlHeld && ctrlClickTeleport)
         {
             PluginLog.Verbose("Ctrl-click teleport from chat link.");

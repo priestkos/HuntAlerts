@@ -39,8 +39,28 @@ public class ToastWindow : Window
 
     public void Show(HuntTrainMessage m)
     {
-        msg       = m;
-        shownAtMs = Environment.TickCount64;
+        msg        = m;
+        bozjaLabel = null;
+        shownAtMs  = Environment.TickCount64;
+    }
+
+    private string? bozjaLabel;
+    private string  bozjaTime = "";
+    private string  bozjaPreview = "";
+    private HuntTrainMessage? bozjaMsg;
+
+    private const int   BozjaPreviewChars = 220;
+    private const float BozjaWrapWidth    = 420f;
+
+    public void ShowBozja(HuntTrainMessage m)
+    {
+        msg          = null;
+        bozjaMsg     = m;
+        bozjaLabel   = string.IsNullOrWhiteSpace(m.huntKind) ? "Bozja" : m.huntKind;
+        bozjaTime    = m.Posted_Time ?? "";
+        var text     = (m.Message ?? "").Replace("\r", "").Trim();
+        bozjaPreview = text.Length > BozjaPreviewChars ? text[..BozjaPreviewChars].TrimEnd() + "..." : text;
+        shownAtMs    = Environment.TickCount64;
     }
 
     public void ResetPosition()
@@ -56,7 +76,7 @@ public class ToastWindow : Window
     {
         if (PositionMode) return true;
         if (!HuntAlerts.C.ToastEnabled) return false;
-        if (msg == null || shownAtMs < 0) return false;
+        if ((msg == null && bozjaLabel == null) || shownAtMs < 0) return false;
         return Environment.TickCount64 - shownAtMs < DurationMs;
     }
 
@@ -127,6 +147,12 @@ public class ToastWindow : Window
 
     public override void Draw()
     {
+        if (msg == null && bozjaLabel != null && !PositionMode)
+        {
+            DrawBozja();
+            return;
+        }
+
         bool   isTrain;
         string kind, world, time, dc;
 
@@ -223,6 +249,63 @@ public class ToastWindow : Window
             ImGui.SameLine();
             Text("   (drag to move)", Theme.Accent);
         }
+    }
+
+    private void DrawBozja()
+    {
+        if (ImGui.IsWindowHovered())
+        {
+            shownAtMs = Environment.TickCount64 - (long)(DurationMs * 0.5f);
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+            {
+                if (bozjaMsg != null) Service.BozjaWindow.Open(bozjaMsg);
+                shownAtMs = -1;
+                return;
+            }
+        }
+
+        var fade = FadeAlpha();
+        DrawBackground(Theme.BozjaBorder, fade);
+
+        var rowTop = ImGui.GetCursorPosY();
+        var padY   = Theme.BadgePadding.Y;
+
+        ImGui.Dummy(new Vector2(2f, 0f));
+        ImGui.SameLine();
+        ImGui.SetCursorPosY(rowTop);
+        Components.Badge("BOZJA", BadgeStyle.Bozja, fade);
+
+        ImGui.SameLine();
+        ImGui.SetCursorPosY(rowTop + padY);
+        ImGui.PushStyleColor(ImGuiCol.Text, Theme.WithAlpha(Theme.Text, fade));
+        ImGui.TextUnformatted(bozjaLabel ?? "");
+        ImGui.PopStyleColor();
+
+        if (!string.IsNullOrEmpty(bozjaTime))
+        {
+            ImGui.SameLine();
+            ImGui.SetCursorPosY(rowTop + padY);
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.WithAlpha(Theme.Subtle, fade));
+            ImGui.TextUnformatted($"·  {bozjaTime}");
+            ImGui.PopStyleColor();
+        }
+
+        if (!string.IsNullOrEmpty(bozjaPreview))
+        {
+            ImGui.Dummy(new Vector2(2f, 0f));
+            ImGui.SameLine();
+            ImGui.PushStyleColor(ImGuiCol.Text, Theme.WithAlpha(Theme.Text, fade));
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + BozjaWrapWidth);
+            ImGui.TextUnformatted(bozjaPreview);
+            ImGui.PopTextWrapPos();
+            ImGui.PopStyleColor();
+        }
+        ImGui.PushStyleColor(ImGuiCol.Text, Theme.WithAlpha(Theme.Subtle, fade));
+        ImGui.Dummy(new Vector2(2f, 0f));
+        ImGui.SameLine();
+        ImGui.TextUnformatted("Click for the full message");
+        ImGui.PopStyleColor();
     }
 
     private static uint Pack(int a, int b, int g, int r) =>

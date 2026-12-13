@@ -24,6 +24,7 @@ internal static class Components
             BadgeStyle.Train => (Theme.TrainBg, Theme.TrainBorder, Theme.TrainText),
             BadgeStyle.Kind  => (Theme.KindBg,  Theme.KindBorder,  Theme.KindText),
             BadgeStyle.World => (Theme.WorldBg, Theme.WorldBorder, Theme.WorldText),
+            BadgeStyle.Bozja => (Theme.BozjaBg, Theme.BozjaBorder, Theme.BozjaText),
             _                => (Theme.KindBg,  Theme.KindBorder,  Theme.KindText),
         };
         if (alpha < 1f)
