@@ -56,6 +56,17 @@ public record struct HuntAlertMessage(
     string MessageId
 );
 
+public record BozjaAlertMessage(
+    string Label,                                  
+    System.Collections.Generic.List<string> RoleIds,
+    string Message,                                 
+    string Source,                                  
+    string Author,
+    long PostedEpoch,
+    System.Collections.Generic.List<string> Images,
+    string MessageId
+);
+
 public record SRankDeathMessage(
     string World,
     uint HuntWorldId,

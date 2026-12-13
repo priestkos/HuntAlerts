@@ -281,12 +281,6 @@ public sealed class HuntSocketConnection : IDisposable
             PluginLog.Verbose($"Bozja suppressed: snoozed for {Math.Ceiling(Service.Snooze.SnoozeRemaining.TotalMinutes)}m more.");
             return;
         }
-        if (Utilities.HideAlertsNow)
-        {
-            PluginLog.Verbose("Bozja alert hidden: in duty.");
-            return;
-        }
-
         var label = !string.IsNullOrWhiteSpace(bm.Label)
             ? bm.Label!
             : string.Join(", ", (bm.Roles ?? []).Select(r => r.Label ?? r.Id).Where(s => !string.IsNullOrEmpty(s)));
@@ -305,6 +299,19 @@ public sealed class HuntSocketConnection : IDisposable
             Images = bm.Images,
         };
         var link = Service.MessageCacheManager.AddMessage(ht);
+
+        Service.IPCManager.OnBozjaMessageReceived(new BozjaAlertMessage(
+            label,
+            (bm.Roles ?? []).Select(r => r.Id ?? "").Where(s => s.Length > 0).ToList(),
+            content, bm.Source ?? "", bm.Author ?? "", bm.Posted_Epoch,
+            bm.Images ?? [], bm.MessageId ?? ""));
+
+        if (Utilities.HideAlertsNow)
+        {
+            PluginLog.Verbose("Bozja alert hidden: in duty.");
+            return;
+        }
+
         Service.ToastWindow.ShowBozja(ht);
 
         if (config.ChatAlertsEnabled)
