@@ -16,6 +16,10 @@ internal static class Theme
     public static readonly uint TrainBorder = 0xFFC08040;
     public static readonly uint TrainText   = 0xFFFFC68A;
 
+    public static readonly uint BozjaBg     = 0xFF4A1E4A;
+    public static readonly uint BozjaBorder = 0xFFB050B0;
+    public static readonly uint BozjaText   = 0xFFF0A0F0;
+
     public static readonly uint NoticeBg     = 0xFF5C1E1E;
     public static readonly uint NoticeBorder = 0xFFC04040;
     public static readonly uint NoticeText   = 0xFFFF8A8A;
@@ -70,6 +74,6 @@ internal static class Theme
     public static readonly uint CardBorder    = 0x40FFFFFF;
 }
 
-internal enum BadgeStyle { SRank, Train, Kind, World }
+internal enum BadgeStyle { SRank, Train, Kind, World, Bozja }
 
 internal enum ButtonRole { Accent, Warn, Info, Danger, Success }

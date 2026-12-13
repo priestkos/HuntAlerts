@@ -16,6 +16,7 @@ public static class Service
     public static HuntListWindow HuntListWindow { get; internal set; } = null!;
     public static WorldArrowWindow WorldArrowWindow { get; internal set; } = null!;
     public static ToastWindow ToastWindow { get; internal set; } = null!;
+    public static BozjaWindow BozjaWindow { get; internal set; } = null!;
     public static WhatsNewWindow WhatsNewWindow { get; internal set; } = null!;
     public static AlertingNoticeWindow AlertingNoticeWindow { get; internal set; } = null!;
 

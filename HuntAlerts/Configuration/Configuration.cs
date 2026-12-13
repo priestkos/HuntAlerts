@@ -111,6 +111,10 @@ namespace HuntAlerts
         public HashSet<string> EnabledSRankDatacenters  { get; set; } = [];
         public HashSet<string> EnabledSRankWorlds       { get; set; } = [];
 
+        public bool BozjaEnabled { get; set; } = false;
+        public int BozjaTextColor { get; set; } = 25;
+        public int BozjaSoundEffect { get; set; } = 0;
+
         public int SnoozeDefaultMinutes { get; set; } = 30;
         public string DefaultRelayChannel { get; set; } = "/p";
 

@@ -35,6 +35,8 @@ namespace HuntAlerts
             WindowSystem.AddWindow(Service.WorldArrowWindow);
             Service.ToastWindow = new();
             WindowSystem.AddWindow(Service.ToastWindow);
+            Service.BozjaWindow = new();
+            WindowSystem.AddWindow(Service.BozjaWindow);
             Service.WhatsNewWindow = new();
             WindowSystem.AddWindow(Service.WhatsNewWindow);
             Service.AlertingNoticeWindow = new();
@@ -87,6 +89,7 @@ namespace HuntAlerts
             Service.HuntListWindow = null!;
             Service.WorldArrowWindow = null!;
             Service.ToastWindow = null!;
+            Service.BozjaWindow = null!;
             Service.WhatsNewWindow = null!;
             Service.AlertingNoticeWindow = null!;
         }

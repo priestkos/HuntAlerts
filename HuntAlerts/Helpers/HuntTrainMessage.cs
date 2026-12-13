@@ -34,6 +34,8 @@ public class HuntTrainMessage(string message, string huntType, string huntKind, 
     public float mapLocationX => mapLocation.X;
     public float mapLocationY => mapLocation.Y;
     public string MessageId = messageId;
+    public System.Collections.Generic.List<string>? Images;
+    public bool IsBozja => huntType == "bozja";
 }
 
 public record struct HuntAlertMessage(
