@@ -81,10 +81,17 @@ public class BozjaWindow : Window
         var images = m.Images ?? [];
         for (var i = 0; i < images.Count; i++)
         {
+            if (!ImageLink.TryParse(images[i], out var link)) continue; // saved history can hold unchecked links
             ImGui.SameLine();
             ImGui.PushID(i);
             if (Components.ActionButton(FontAwesomeIcon.Image, images.Count > 1 ? $"Screenshot {i + 1}" : "Open screenshot", ButtonRole.Accent))
-                Util.OpenLink(images[i]);
+                Util.OpenLink(link.AbsoluteUri);
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.BeginTooltip();
+                ImGui.TextUnformatted(ImageLink.Describe(link));
+                ImGui.EndTooltip();
+            }
             ImGui.PopID();
         }
 

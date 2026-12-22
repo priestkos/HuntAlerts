@@ -17,4 +17,11 @@ internal static class ImageLink
         link = uri;
         return true;
     }
+
+    /// Where the link goes, for a tooltip: the site as the browser will look it up, then the address, cut if long.
+    public static string Describe(Uri link)
+    {
+        var address = link.AbsoluteUri;
+        return $"Opens {link.IdnHost} in your browser\n{(address.Length > 100 ? address[..100] + "..." : address)}";
+    }
 }

@@ -272,6 +272,8 @@ foreach (var bad in new[] { null, "", " ", "http://a.example/x.png", "file:///C:
              "https://a.example/" + new string('x', ImageLink.MaxLength) })
     Check(!ImageLink.TryParse(bad, out _), $"image link refused: {(bad is { Length: > 60 } ? "too long" : bad ?? "null")}");
 Check(ImageLink.TryParse("https://cdn.example.com/a/b.png?ex=1&hm=2", out var okLink) && okLink.AbsoluteUri == "https://cdn.example.com/a/b.png?ex=1&hm=2", "https image link opens unchanged");
+Check(ImageLink.Describe(okLink) == "Opens cdn.example.com in your browser\nhttps://cdn.example.com/a/b.png?ex=1&hm=2", "image link tooltip names the site");
+Check(ImageLink.TryParse("https://\u0430pple.example/x.png", out var lookalike) && ImageLink.Describe(lookalike).Contains("Opens xn--"), "tooltip shows a look-alike site name for what it is");
 Check(ImageLink.TryParse("HTTPS://A.example/x.png", out var upper) && upper.Host == "a.example", "scheme is case-insensitive");
 
 string Run(Func<string> f)
