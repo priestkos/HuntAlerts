@@ -234,6 +234,46 @@ for (int i = 0; i < 100; i++)
 }
 Check(rateAccepted == 60, "feed limits sustained scheduling rate");
 
+// Bozja feed: the same limits as the hunt feed, and the pending slot is given back on every path.
+var bozjaGate = new FeedGate();
+var queued = new List<Action>();
+var handled = 0;
+for (int i = 0; i < 100; i++) BozjaFeed.Run(bozjaGate, "event", queued.Add, () => handled++, _ => { });
+Check(queued.Count == 32 && handled == 0, $"bozja queue is bounded (queued {queued.Count})");
+foreach (var action in queued.ToArray()) action();
+Check(handled == 32, "bozja queued events run");
+queued.Clear();
+for (int i = 0; i < 100; i++) BozjaFeed.Run(bozjaGate, "event", queued.Add, () => { }, _ => { });
+Check(queued.Count == 28, $"bozja slots are freed, then the rate limit stops it (queued {queued.Count})");
+Check(!BozjaFeed.Run(new FeedGate(), new string('x', 8193), a => a(), () => { }, _ => { }), "bozja rejects oversized payload");
+var throwGate = new FeedGate();
+var logged = 0;
+var ran = 0;
+for (int i = 0; i < 40; i++) if (BozjaFeed.Run(throwGate, "event", a => a(), () => throw new InvalidOperationException(), _ => logged++)) ran++;
+Check(ran == 40 && logged == 40, "a failing bozja handler is logged and frees its slot");
+var dispatchGate = new FeedGate();
+var dispatchThrew = 0;
+for (int i = 0; i < 40; i++)
+    try { BozjaFeed.Run(dispatchGate, "event", _ => throw new InvalidOperationException(), () => { }, _ => { }); }
+    catch (InvalidOperationException) { dispatchThrew++; }
+Check(dispatchThrew == 40, "a failing dispatch frees its slot");
+
+// Bozja fields: long text is cut, never inside a surrogate pair; only a few https images are kept.
+Check(BozjaFeed.Text(null, 5) == null && BozjaFeed.Text("short", 5) == "short", "bozja text under the limit is unchanged");
+Check(BozjaFeed.Text("123456", 5) == "12345", "bozja text is cut");
+Check(BozjaFeed.Text("1234😀", 5) == "1234", "bozja text cut keeps surrogate pairs whole");
+Check(BozjaFeed.Images(null).Count == 0, "no bozja images");
+Check(BozjaFeed.Images(["https://a.example/1.png", null, "", "http://a.example/2.png", "file:///C:/x.exe", "https://a.example/3.png"])
+    .SequenceEqual(["https://a.example/1.png", "https://a.example/3.png"]), "bozja images: only https is kept");
+Check(BozjaFeed.Images(Enumerable.Range(0, 50).Select(i => $"https://a.example/{i}.png")).Count == BozjaFeed.MaxImages, "bozja images are capped");
+
+foreach (var bad in new[] { null, "", " ", "http://a.example/x.png", "file:///C:/Windows/notes.txt", @"C:\x.png", @"\\server\share\x.png", "//server/share",
+             "ms-settings:about", "javascript:alert(1)", "steam://run/1", "images/x.png", "https://", "https:///x", "https://user@a.example/x.png",
+             "https://a.example/" + new string('x', ImageLink.MaxLength) })
+    Check(!ImageLink.TryParse(bad, out _), $"image link refused: {(bad is { Length: > 60 } ? "too long" : bad ?? "null")}");
+Check(ImageLink.TryParse("https://cdn.example.com/a/b.png?ex=1&hm=2", out var okLink) && okLink.AbsoluteUri == "https://cdn.example.com/a/b.png?ex=1&hm=2", "https image link opens unchanged");
+Check(ImageLink.TryParse("HTTPS://A.example/x.png", out var upper) && upper.Host == "a.example", "scheme is case-insensitive");
+
 string Run(Func<string> f)
 {
     try { return f(); }

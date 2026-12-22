@@ -34,6 +34,7 @@ public sealed class HuntSocketConnection : IDisposable
     private CancellationTokenSource? cancellationTokenSource;
     private readonly ConcurrentDictionary<(string Kind, string World), DateTime> recentMessagesCache = [];
     private readonly FeedGate feedGate = new();
+    private readonly FeedGate bozjaGate = new(); // its own, so a Bozja flood can't use up the hunt feed's slots
 
     public ConnectionState SocketState { get; private set; } = ConnectionState.Unknown;
     public DateTime? LastStateChangeUtc { get; private set; }
@@ -256,6 +257,7 @@ public sealed class HuntSocketConnection : IDisposable
 
     public void ProcessBozjaMessage(string messageString)
     {
+        if (string.IsNullOrEmpty(messageString) || messageString.Length > 8192) return;
         BozjaMessage? bm;
         try
         {
@@ -270,17 +272,20 @@ public sealed class HuntSocketConnection : IDisposable
         if (bm == null) return;
         if (!Svc.ClientState.IsLoggedIn) return;
 
-        _ = new TickScheduler(() =>
-        {
-            try
-            {
-                HandleBozjaEvent(bm);
-            }
-            catch (Exception e)
-            {
-                e.Log();
-            }
-        });
+        CleanBozjaMessage(bm);
+        BozjaFeed.Run(bozjaGate, messageString, run => _ = new TickScheduler(run), () => HandleBozjaEvent(bm), e => e.Log());
+    }
+
+    private static void CleanBozjaMessage(BozjaMessage bm)
+    {
+        bm.Label = BozjaFeed.Text(bm.Label, 200);
+        bm.Content = BozjaFeed.Text(bm.Content, 4000);
+        bm.Author = BozjaFeed.Text(bm.Author, 100);
+        bm.Source = BozjaFeed.Text(bm.Source, 200);
+        bm.MessageId = BozjaFeed.Text(bm.MessageId, 64);
+        bm.Roles = bm.Roles?.Where(r => r != null).Take(BozjaFeed.MaxRoles)
+            .Select(r => new BozjaRole { Id = BozjaFeed.Text(r.Id, 64), Label = BozjaFeed.Text(r.Label, 100) }).ToList();
+        bm.Images = BozjaFeed.Images(bm.Images);
     }
 
     private void HandleBozjaEvent(BozjaMessage bm)

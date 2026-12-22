@@ -19,6 +19,8 @@
     <Compile Include="../../HuntAlerts/Configuration/ConfigMigrator.cs" />
     <Compile Include="../../HuntAlerts/Messaging/BoundedWebSocket.cs" />
     <Compile Include="../../HuntAlerts/Messaging/FeedGate.cs" />
+    <Compile Include="../../HuntAlerts/Messaging/BozjaFeed.cs" />
+    <Compile Include="../../HuntAlerts/Helpers/ImageLink.cs" />
   </ItemGroup>
 
   <ItemGroup>
